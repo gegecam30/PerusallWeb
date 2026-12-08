@@ -92,11 +92,11 @@ const CONFIG = Object.freeze({
       blockAsset: "assets/grass_block_side.png",
       priceMonth: "9.99",
       priceCycle: "29.99",
-      limitDaily: "10 comentarios / día",
+      limitDaily: "25 comentarios / día",
       summary: "Para estudiantes que buscan asegurar la cuota básica de participación en sus lecturas semanales.",
       isPopular: false,
       features: [
-        { text: "10 comentarios académicos por día", included: true },
+        { text: "25 comentarios académicos por día", included: true },
         { text: "Modo Auto-Comentar inteligente", included: true },
         { text: "Simulación de lectura con scroll humano", included: true },
         { text: "Puntuación estimada meta: 16–18 / 20", included: true },
