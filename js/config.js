@@ -18,7 +18,7 @@ const CONFIG = Object.freeze({
   //   whatsapp: número internacional, solo dígitos y sin "+" (ej. "51999888777")
   //   email:    correo de soporte (ej. "soporte@tudominio.com")
   support: {
-    whatsapp: "",
+    whatsapp: "51910004018",
     email: "soporte@gexel.top"
   },
 
