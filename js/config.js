@@ -1,306 +1,195 @@
 /**
- * ══════════════════════════════════════════════════════════════════
- * PEXREAD — CONFIGURACIÓN GLOBAL MODULAR
- * ══════════════════════════════════════════════════════════════════
- * Diseñado para desacoplar completamente la lógica visual del contenido.
- * Soporta activos de Minecraft (Bloques Tierra, Hierro, Diamante),
- * moneda en Soles (PEN S/.), mensajes de encantamiento y música.
+ * PEXREAD — CONFIGURACIÓN DE CONTENIDO
+ * Todo el texto dinámico de la página vive aquí (planes, FAQ, políticas,
+ * textos del efecto de encantamiento). app.js lo inserta siempre con textContent.
  */
 
 const CONFIG = Object.freeze({
-  // ── INFORMACIÓN DE MARCA ──
   brand: {
-    name: "PexRead — Smart Reading Co-Pilot",
-    shortName: "PexRead",
-    version: "v2.4",
-    tagline: "Inteligencia para el estudio y la lectura dialógica",
-    chromeStoreUrl: "https://chromewebstore.google.com/detail/perusall-smart-co-pilot/mdjllgchpbdiempomlnhcjbllceeecbf",
-    rating: "5.0 / 5.0",
-    ratingCount: "1,240+ universitarios",
-    statusText: "Sistemas operativos y compatibles v2.4"
+    chromeStoreUrl: "https://chromewebstore.google.com/detail/perusall-smart-co-pilot/mdjllgchpbdiempomlnhcjbllceeecbf"
   },
 
-  // ── TEXTOS DEL EFECTO DE ENCANTAMIENTO (TYPEWRITER GLITCH) ──
+  // Página de compra (Yape y Mercado Pago). Cada botón añade ?plan=<id>.
+  purchase: {
+    url: "https://api.gexel.top/comprar/"
+  },
+
+  // Textos del efecto de encantamiento del hero (única fuente).
   enchantMessages: [
-    { lang: 'es', text: 'Analiza lecturas complejas, formula aportes críticos y asegura tu 20/20 con IA académica.' },
-    { lang: 'enchant', text: '' },
-    { lang: 'es', text: 'Citas nativas con @mención directa a compañeros y simulación de lectura 100% indetectable.' },
-    { lang: 'enchant', text: '' },
-    { lang: 'es', text: 'Respuestas contextuales sin patrones sintéticos. Diseñado para estudiantes exigentes.' },
-    { lang: 'enchant', text: '' }
+    { lang: "es", text: "Copiloto de lectura para Perusall: te ayuda a entender el fragmento que lees." },
+    { lang: "enchant", text: "" },
+    { lang: "es", text: "Redacta un comentario o una respuesta. Tú lo revisas antes de publicar." },
+    { lang: "enchant", text: "" },
+    { lang: "es", text: "Ahorra el copiar y pegar entre Perusall y un chat de IA." },
+    { lang: "enchant", text: "" }
   ],
 
-  // ── CANALES DE CONTACTO Y ADQUISICIÓN DIRECTA ──
-  contacts: {
-    whatsapp: {
-      enabled: true,
-      label: "WhatsApp",
-      handle: "Grupo Oficial de la Comunidad",
-      urlBase: "https://chat.whatsapp.com/L8FkTKsYhHQ2DMeQOAk0c5",
-      groupInvite: "https://chat.whatsapp.com/L8FkTKsYhHQ2DMeQOAk0c5",
-      icon: "fa-brands fa-whatsapp",
-      generateMessage: (planName, price) => 
-        `Hola, deseo adquirir la licencia del Plan ${planName} (${price}) de PexRead. Pago mediante Yape/Plin/Transferencia. ¿Me indican los datos para el abono?`
-    },
-    telegram: {
-      enabled: true,
-      label: "Telegram",
-      handle: "Canal Oficial de la Comunidad",
-      url: "https://t.me/+kGDzj1dmtOs1MTdh",
-      icon: "fa-brands fa-telegram",
-      generateMessage: (planName, price) => 
-        `Hola, deseo activar el Plan ${planName} (${price}) de PexRead vía PayPal o Yape/Plin.`
-    },
-    discord: {
-      enabled: true,
-      label: "Discord",
-      handle: "Servidor Oficial de la Comunidad",
-      serverInvite: "https://discord.gg/JPHfryuMeY",
-      icon: "fa-brands fa-discord"
-    },
-    instagram: {
-      enabled: true,
-      label: "Instagram",
-      handle: "@pebotlnx",
-      profileUrl: "https://www.instagram.com/pebotlnx/",
-      icon: "fa-brands fa-instagram"
-    }
-  },
+  currency: { symbol: "S/" },
 
-  // ── MONEDA OFICIAL (PEN SOL / SIN USD) ──
-  currency: {
-    symbol: "S/.",
-    code: "PEN",
-    name: "Soles Peruanos"
-  },
-
-  // ── FACTURACIÓN: POR MES (INICIAL) Y POR CICLO (OFERTA 4 MESES) ──
-  billing: {
-    defaultMode: "month", // Inicia por defecto en mensual
-    modes: {
-      month: { label: "Mensual", discountTag: "Renovación 30 días" },
-      cycle: { label: "Por Ciclo (4 Meses) • Oferta", discountTag: "Ahorra hasta 25%" }
-    }
-  },
-
-  // ── PLANES Y TARIFAS (9.99 BÁSICO, 19.99 PREMIUM, 24.99 VIP) ──
+  // Debe coincidir con PLAN_FEATURES y PLAN_LIMITS del backend.
   plans: [
     {
       id: "basic",
       name: "Básico",
-      badge: "Tier Tierra",
+      tier: "Tierra",
       blockAsset: "assets/grass_block_side.png",
-      priceMonth: "9.99",
-      priceCycle: "29.99",
-      limitDaily: "25 comentarios / día",
-      summary: "Para estudiantes que buscan asegurar la cuota básica de participación en sus lecturas semanales.",
-      isPopular: false,
+      price: "9.99",
+      dailyUses: 25,
+      summary: "Para empezar con el copiloto.",
+      isRecommended: false,
       features: [
-        { text: "25 comentarios académicos por día", included: true },
-        { text: "Modo Auto-Comentar inteligente", included: true },
-        { text: "Simulación de lectura con scroll humano", included: true },
-        { text: "Puntuación estimada meta: 16–18 / 20", included: true },
-        { text: "Vinculación a 1 equipo (Device Fingerprint)", included: true },
-        { text: "Citas con @mención a compañeros", included: false },
-        { text: "Modo Copiloto manual de debate", included: false },
-        { text: "Fallback prioritario Gemini Flash", included: false }
+        { text: "Copiloto", included: true },
+        { text: "Auto-Responder", included: false },
+        { text: "Auto-Comentar", included: false }
       ],
       ctaText: "Adquirir Básico"
     },
     {
       id: "premium",
       name: "Premium",
-      badge: "Tier Hierro • Más Elegido",
+      tier: "Hierro",
       blockAsset: "assets/iron_block.png",
-      priceMonth: "19.99",
-      priceCycle: "59.99",
-      limitDaily: "50 comentarios / día",
-      summary: "El estándar preferido para cursos con alta exigencia de interacción entre pares y lectura activa.",
-      isPopular: true,
+      price: "19.99",
+      dailyUses: 50,
+      summary: "Copiloto y respuestas a hilos.",
+      isRecommended: true,
       features: [
-        { text: "50 comentarios académicos por día", included: true },
-        { text: "Modos Auto-Comentar + Auto-Responder", included: true },
-        { text: "Citas nativas con @mención directa a hilos", included: true },
-        { text: "Interacción entre pares con likes automáticos", included: true },
-        { text: "Tiempos aleatorios y pausas anti-detección", included: true },
-        { text: "Puntuación estimada meta: 19–20 / 20", included: true },
-        { text: "Fallback automático Groq + Gemini", included: true },
-        { text: "Soporte prioritario por WhatsApp", included: true }
+        { text: "Copiloto", included: true },
+        { text: "Auto-Responder", included: true },
+        { text: "Auto-Comentar", included: false }
       ],
       ctaText: "Adquirir Premium"
     },
     {
       id: "vip",
       name: "VIP",
-      badge: "Tier Diamante • Máxima Prioridad",
+      tier: "Diamante",
       blockAsset: "assets/diamond_block.png",
-      priceMonth: "24.99",
-      priceCycle: "74.99",
-      limitDaily: "200 comentarios / día",
-      summary: "Para asegurar un promedio ponderado sobresaliente con prioridad de procesamiento sin esperas.",
-      isPopular: false,
+      price: "24.99",
+      dailyUses: 200,
+      summary: "Todos los modos y más usos al día.",
+      isRecommended: false,
       features: [
-        { text: "200 comentarios académicos por día", included: true },
-        { text: "Modos Auto-Comentar + Auto-Responder + Copiloto", included: true },
-        { text: "Prioridad Gemini Flash (0% tiempo de espera)", included: true },
-        { text: "Generación de aportes críticos y preguntas de debate", included: true },
-        { text: "Protección anti-plagio con redacción inédita", included: true },
-        { text: "Puntuación estimada meta: 20 / 20 garantizada", included: true },
-        { text: "Atención personalizada 1 a 1 de por vida", included: true },
-        { text: "Garantía total de satisfacción", included: true }
+        { text: "Copiloto", included: true },
+        { text: "Auto-Responder", included: true },
+        { text: "Auto-Comentar", included: true }
       ],
       ctaText: "Adquirir VIP"
     }
   ],
 
-  // ── MÉTODOS DE PAGO EXCLUSIVOS (SOLO 4 MÉTODOS) ──
-  paymentMethods: [
-    { 
-      id: "yape", 
-      name: "Yape", 
-      note: "Instantáneo • Sin comisiones", 
-      icon: "fa-solid fa-mobile-screen-button", 
-      asset: "assets/yape.svg",
-      color: "#742284" 
-    },
-    { 
-      id: "plin", 
-      name: "Plin", 
-      note: "Todos los bancos • Inmediato", 
-      icon: "fa-solid fa-bolt", 
-      asset: "assets/plin.png",
-      color: "#00d0b7" 
-    },
-    { 
-      id: "paypal", 
-      name: "PayPal", 
-      note: "Web • Internacional", 
-      icon: "fa-brands fa-paypal", 
-      asset: "assets/paypal.svg",
-      color: "#0079c1" 
-    },
-    { 
-      id: "transferencia", 
-      name: "Transferencia Bancaria", 
-      note: "BCP / BBVA / Interbank", 
-      icon: "fa-solid fa-building-columns", 
-      asset: "assets/bank.svg",
-      color: "#f59e0b" 
-    }
-  ],
+  // Válido para todos los planes.
+  planCommon: "Todos los planes: licencia de 30 días, 1 dispositivo por licencia, renovación desde la página de compra.",
 
-  // ── CAPACIDADES DE LA HERRAMIENTA ──
+  // Medios de pago disponibles en la página de compra.
+  paymentMethods: [
+    { id: "yape", name: "Yape", note: "con QR", asset: "assets/yape.svg" },
+    { id: "mercadopago", name: "Mercado Pago", note: "tarjetas", icon: "fa-regular fa-credit-card" }
+  ],
+  paymentFootnote: "¿Otro medio de pago? Se coordina por chat.",
+
   capabilities: [
     {
       number: "01",
-      title: "Análisis Dialógico Contextual",
-      description: "Interpreta el párrafo seleccionado en su contexto académico real, construyendo reflexiones críticas y preguntas epistémicas que aportan valor tangible a la discusión."
+      title: "Copiloto contextual",
+      description: "Lee el fragmento que seleccionas dentro de su contexto y te ayuda a entenderlo y a redactar un comentario. Disponible en todos los planes."
     },
     {
       number: "02",
-      title: "Citas Nativas con @Mención",
-      description: "Identifica hilos existentes y responde a intervenciones de compañeros utilizando la sintaxis nativa de Perusall, maximizando los indicadores de interacción social."
+      title: "Respuestas a hilos con @mención",
+      description: "Responde a tus compañeros con citas y @mención nativas de Perusall. Incluido desde el plan Premium."
     },
     {
       number: "03",
-      title: "Simulación de Lectura Humana",
-      description: "Emula el desplazamiento ocular y la velocidad de comprensión a través de un scroll variable con micro-pausas que acumulan tiempo válido en el contador oficial de la plataforma."
-    },
-    {
-      number: "04",
-      title: "Redacción Inédita y Segura",
-      description: "Cada comentario es generado de manera única evitando patrones sintéticos o frases prefabricadas que pudieran coincidir con otros usuarios de la plataforma."
+      title: "Tu clave, tu dispositivo, tus datos",
+      description: "La licencia es personal y se vincula a un dispositivo. Los fragmentos se procesan en memoria y no se usan para entrenar modelos."
     }
   ],
 
-  // ── TÉRMINOS Y POLÍTICAS ──
   policies: [
     {
       id: "terms",
-      title: "Términos de Servicio",
-      summary: "Condiciones de uso y adquisición de licencias.",
+      title: "Términos de servicio",
+      summary: "Condiciones de uso y de la licencia.",
       sections: [
         {
-          heading: "1. Naturaleza del Software",
-          body: "PexRead es una herramienta de asistencia tecnológica diseñada para apoyar al estudiante en la gestión y análisis de material académico. El usuario conserva la responsabilidad sobre el uso y entrega de sus asignaciones."
+          heading: "1. Qué es PexRead",
+          body: "Es una herramienta de apoyo para leer y comentar material académico. Tú eres responsable de lo que publicas."
         },
         {
-          heading: "2. Licenciamiento y Activación",
-          body: "Cada licencia otorgada es de carácter personal e intransferible. La activación se realiza de forma inmediata una vez confirmado el comprobante de pago."
+          heading: "2. Licencia",
+          body: "La licencia es personal e intransferible, dura 30 días y se vincula a 1 dispositivo. Se renueva desde la página de compra con «Ya tengo licencia» y su key; cada renovación suma 30 días."
         },
         {
-          heading: "3. Entrega y Garantía",
-          body: "Las claves de acceso se entregan de forma digital e inmediata tras la verificación del pago. Ofrecemos 7 días de garantía de satisfacción con soporte técnico dedicado ante cualquier incidencia de configuración."
+          heading: "3. Pago y entrega",
+          body: "Pagas en la página de compra con Yape o Mercado Pago. Con Mercado Pago tu key aparece automáticamente; con Yape, tras una verificación rápida. Si algo falla, escríbenos por cualquiera de los canales de contacto."
         }
       ]
     },
     {
       id: "privacy",
-      title: "Política de Privacidad",
-      summary: "Compromiso absoluto con la soberanía de tus datos.",
+      title: "Privacidad",
+      summary: "Qué datos se usan y cómo.",
       sections: [
         {
-          heading: "1. Cero Recolección de Credenciales",
-          body: "La extensión opera íntegramente en el entorno local de tu navegador. Jamás recopila, almacena ni transmite contraseñas, correos institucionales ni datos bancarios a servidores externos."
+          heading: "1. Credenciales",
+          body: "No te pedimos la contraseña de Perusall ni datos bancarios dentro de la extensión."
         },
         {
-          heading: "2. Procesamiento de Texto Efímero",
-          body: "Los fragmentos de lectura seleccionados para generar comentarios son procesados en memoria de manera estrictamente efímera y no se emplean para el entrenamiento de modelos públicos."
+          heading: "2. Fragmentos de lectura",
+          body: "Los fragmentos que seleccionas se procesan en memoria para generar la respuesta y no se usan para entrenar modelos."
         },
         {
-          heading: "3. Sin Rastreo de Terceros",
-          body: "No integramos cookies publicitarias, trackers de analítica invasiva ni scripts de telemetría de terceros en la extensión ni en esta página."
+          heading: "3. Esta página",
+          body: "No usa cookies publicitarias ni analítica de terceros."
         }
       ]
     },
     {
       id: "ethics",
-      title: "Ética Académica",
-      summary: "Uso responsable de la inteligencia artificial.",
+      title: "Ética académica",
+      summary: "Es una herramienta de apoyo.",
       sections: [
         {
-          heading: "1. Asistencia, no Reemplazo",
-          body: "Promovemos el uso de la IA como un andamiaje para la comprensión de textos densos y la formulación de ideas claras, fomentando una lectura más eficiente e interactiva."
+          heading: "1. Apoyo, no reemplazo",
+          body: "PexRead te ayuda a entender lo que lees y a redactar. El estudiante es responsable de revisar, editar y firmar todo lo que publica."
         },
         {
-          heading: "2. Independencia Institucional",
-          body: "PexRead es un desarrollo independiente de ingeniería de software y no guarda afiliación ni patrocinio formal con plataformas de terceros ni con ninguna universidad específica."
+          heading: "2. Normas de tu curso",
+          body: "Revisa las normas de tu curso y de tu universidad sobre el uso de IA. Usar la herramienta es decisión y responsabilidad tuya."
+        },
+        {
+          heading: "3. Independencia",
+          body: "PexRead es un desarrollo independiente. No está afiliado ni patrocinado por Perusall ni por ninguna universidad."
         }
       ]
     }
   ],
 
-  // ── PREGUNTAS FRECUENTES (FAQ) ──
   faqs: [
     {
-      q: "¿Cómo se activa la licencia después de realizar el pago?",
-      a: "El proceso toma menos de dos minutos. Al completar el pago, nos envías el comprobante por WhatsApp, Telegram o Discord. Te proporcionamos tu clave de activación y una guía concisa para ingresarla en el popup de la extensión."
+      q: "¿Cómo compro y activo mi licencia?",
+      a: "Elige un plan y paga en la página de compra con Yape o Mercado Pago. Tu key aparece en pantalla: con Mercado Pago al momento, con Yape tras una verificación rápida. Pégala en el popup de la extensión y pulsa Activar."
     },
     {
-      q: "¿La extensión es compatible con cualquier universidad y tipo de documento?",
-      a: "Sí. Funciona sobre cualquier plataforma Perusall universitaria (UPC, PUCP, UTEC, entre otras) y con cualquier documento cargado: PDFs, capítulos de libros, artículos o vídeos con transcripción."
+      q: "¿Cómo renuevo mi licencia?",
+      a: "En la página de compra pulsa «Ya tengo licencia», ingresa tu key y se suman 30 días."
     },
     {
-      q: "¿Qué sucede si Perusall actualiza su interfaz?",
-      a: "Supervisamos constantemente los cambios de la plataforma. Cualquier ajuste técnico es incorporado en la extensión y se actualiza de forma automática en tu navegador sin ningún coste adicional."
+      q: "¿Qué incluye cada plan?",
+      a: "Básico: 25 usos al día y Copiloto. Premium: 50 usos al día, Copiloto y Auto-Responder. VIP: 200 usos al día, Copiloto, Auto-Responder y Auto-Comentar."
     },
     {
-      q: "¿Puedo instalarla en más de un dispositivo?",
-      a: "Los planes Basic y Premium están diseñados para una computadora personal. El plan VIP incluye autorización para dos equipos simultáneos (por ejemplo, laptop y PC de escritorio)."
+      q: "¿Puedo usarla en más de un dispositivo?",
+      a: "No. Cada licencia se vincula a 1 dispositivo."
+    },
+    {
+      q: "¿Dónde funciona?",
+      a: "En Perusall, desde navegadores basados en Chromium (Chrome, Edge, Brave). Si Perusall cambia su interfaz, actualizamos la extensión."
+    },
+    {
+      q: "¿Qué medios de pago hay?",
+      a: "Yape (con QR) y Mercado Pago (tarjetas). Si necesitas otro medio, escríbenos por chat y lo coordinamos."
     }
-  ],
-
-  // ── HOOK PARA INTEGRACIÓN BACKEND FUTURA ──
-  backend: {
-    enabled: false,
-    endpoints: {
-      checkout: "/api/checkout",
-      verifyLicense: "/api/license/verify"
-    },
-    onPlanSelected: function(plan) {
-      if (this.enabled) {
-        console.log(`[API Checkout] Iniciando orden para ${plan.id}...`);
-      }
-    }
-  }
+  ]
 });

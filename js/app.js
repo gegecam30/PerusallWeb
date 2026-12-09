@@ -1,109 +1,19 @@
 /**
- * ══════════════════════════════════════════════════════════════════
- * PEXREAD — APP & SIMULATOR CONTROLLER
- * ══════════════════════════════════════════════════════════════════
- * Frontend minimalista, desacoplado, seguro contra vulnerabilidades
- * XSS y tabnabbing, con simulador interactivo en tiempo real integrado.
+ * PEXREAD — controlador de la landing.
+ * El contenido viene de config.js y se inserta siempre con textContent.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Estado local de la aplicación
-  const state = {
-    currentCurrency: (CONFIG.currency && CONFIG.currency.code) || 'PEN',
-    selectedPlan: null,
-    activePolicyIndex: 0,
-    copiedText: '',
-    soundEnabled: true,
-    billingMode: (CONFIG.billing && CONFIG.billing.defaultMode) || 'month'
-  };
+  const state = { activePolicyIndex: 0 };
 
-  // ── MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API) ──
-  let audioCtx = null;
-  function getAudioCtx() {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) audioCtx = new AudioContext();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    return audioCtx;
-  }
-
-  const sfx = {
-    playPop() {
-      if (!state.soundEnabled) return;
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(440, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.08);
-      } catch (e) {}
-    },
-    playTyping() {
-      if (!state.soundEnabled) return;
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const freqs = [320, 360, 400, 420];
-        const f = freqs[Math.floor(Math.random() * freqs.length)];
-        osc.frequency.setValueAtTime(f, ctx.currentTime);
-        gain.gain.setValueAtTime(0.02, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.03);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.03);
-      } catch (e) {}
-    },
-    playSuccess() {
-      if (!state.soundEnabled) return;
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + (i * 0.06));
-          gain.gain.setValueAtTime(0.06, now + (i * 0.06));
-          gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.06) + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + (i * 0.06));
-          osc.stop(now + (i * 0.06) + 0.25);
-        });
-      } catch (e) {}
-    }
-  };
-
-  // Cache de elementos del DOM
   const dom = {
     plansGrid: document.getElementById('pricing-grid'),
+    planCommon: document.getElementById('plan-common'),
     paymentMethodsStrip: document.getElementById('payment-methods-strip'),
     capabilitiesGrid: document.getElementById('capabilities-grid'),
     policiesNav: document.getElementById('policies-tabs-nav'),
     policyCardContainer: document.getElementById('policy-card-view'),
     faqList: document.getElementById('faq-list'),
-
-    // Facturación Ciclo / Mes
-    btnBillCycle: document.getElementById('btn-bill-cycle'),
-    btnBillMonth: document.getElementById('btn-bill-month'),
-
-    // Elementos Interactivos Estilo Myweb
     particlesContainer: document.getElementById('particles'),
     typedText: document.getElementById('typed-text'),
     noteBlock: document.getElementById('note-block'),
@@ -113,29 +23,13 @@ document.addEventListener('DOMContentLoaded', () => {
     musicIcon: document.getElementById('music-icon'),
     musicWrapper: document.querySelector('.music-wrapper'),
     couponModal: document.getElementById('coupon-modal'),
-    btnCloseCoupon: document.getElementById('btn-close-coupon'),
-
-    // Modal
-    modalOverlay: document.getElementById('purchase-modal'),
-    modalCloseBtn: document.getElementById('btn-close-modal'),
-    modalPlanName: document.getElementById('modal-plan-name'),
-    modalPlanPrice: document.getElementById('modal-plan-price'),
-    modalLinkWhatsApp: document.getElementById('modal-link-whatsapp'),
-    modalLinkTelegram: document.getElementById('modal-link-telegram'),
-    modalLinkDiscord: document.getElementById('modal-link-discord'),
-    modalLinkInstagram: document.getElementById('modal-link-instagram'),
-    btnCopyOrder: document.getElementById('btn-copy-order'),
-
-    // Toast
-    toastBar: document.getElementById('toast-bar'),
-    toastText: document.getElementById('toast-text')
+    btnCloseCoupon: document.getElementById('btn-close-coupon')
   };
 
-  // ────────────────────────────────────────────────────────────────
-  // 1. INICIALIZACIÓN GENERAL
-  // ────────────────────────────────────────────────────────────────
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function init() {
-    initParticles();
+    if (!reduceMotion) initParticles();
     initTypewriter();
     initMusic();
     initNoteBlock();
@@ -146,25 +40,22 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPoliciesTabs();
     renderPolicyCard(0);
     renderFAQs();
-    bindEvents();
   }
 
   function renderBrandLinks() {
-    const chromeLinks = document.querySelectorAll('.chrome-store-link');
-    chromeLinks.forEach(link => {
+    document.querySelectorAll('.chrome-store-link').forEach(link => {
       link.href = CONFIG.brand.chromeStoreUrl;
       link.setAttribute('target', '_blank');
       link.setAttribute('rel', 'noopener noreferrer');
     });
   }
 
-  // ── PARTÍCULAS FLOTANTES (ESTILO MYWEB) ──
+  // ── Partículas de fondo ──
   function initParticles() {
-    const container = dom.particlesContainer || document.getElementById('particles');
+    const container = dom.particlesContainer;
     if (!container) return;
     container.textContent = '';
-    const count = 28;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 22; i++) {
       const p = document.createElement('div');
       p.className = 'particle';
       const size = Math.random() * 3 + 2;
@@ -177,29 +68,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ── TEXTO ANIMADO CON GLITCH DE ENCANTAMIENTO (MINECRAFT GALACTIC) ──
+  // ── Texto con efecto de encantamiento (fuente Galactic de Minecraft) ──
   function initTypewriter() {
-    const el = dom.typedText || document.getElementById('typed-text');
-    if (!el) return;
+    const el = dom.typedText;
+    const MESSAGES = CONFIG.enchantMessages;
+    if (!el || !MESSAGES || !MESSAGES.length) return;
 
     const ENCHANT = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const MESSAGES = (CONFIG.enchantMessages && CONFIG.enchantMessages.length)
-      ? CONFIG.enchantMessages
-      : [
-          { lang: 'es', text: 'Analiza lecturas complejas, formula aportes críticos y asegura tu 20/20 con IA académica.' },
-          { lang: 'enchant', text: '' },
-          { lang: 'es', text: 'Citas nativas con @mención directa a compañeros y simulación de lectura 100% indetectable.' },
-          { lang: 'enchant', text: '' }
-        ];
+
+    // Con movimiento reducido: sin animación, solo el primer texto.
+    if (reduceMotion) {
+      const first = MESSAGES.find(m => m.lang !== 'enchant');
+      if (first) el.textContent = first.text;
+      return;
+    }
 
     let msgIdx = 0;
     let charIdx = 0;
 
     function randEnchant(len) {
       let s = '';
-      for (let i = 0; i < len; i++) {
-        s += ENCHANT[Math.floor(Math.random() * ENCHANT.length)];
-      }
+      for (let i = 0; i < len; i++) s += ENCHANT[Math.floor(Math.random() * ENCHANT.length)];
       return s;
     }
 
@@ -233,8 +122,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function glitchPhase() {
       let rounds = 0;
       const max = 22, startLen = 45;
-      el.style.color = '#00e5ff';
-      el.style.textShadow = '0 0 10px #00e5ff';
       el.classList.add('is-enchanting');
 
       (function tick() {
@@ -245,8 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
           setTimeout(tick, 40 + rounds * 4);
         } else {
           el.textContent = '';
-          el.style.color = '';
-          el.style.textShadow = '';
           el.classList.remove('is-enchanting');
           msgIdx = (msgIdx + 1) % MESSAGES.length;
           charIdx = 0;
@@ -258,31 +143,29 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(typeNext, 800);
   }
 
-  // ── MÚSICA AMBIENTAL CHILL (ESTILO MYWEB) ──
+  // ── Música ambiental ──
   let isMusicPlaying = false;
   let userInteractedWithMusic = false;
   let isManuallyMuted = false;
 
   function toggleMusic(forcePlay = false) {
-    const music = dom.bgMusic || document.getElementById('bg-music');
-    const musicBtn = dom.musicBtn || document.getElementById('music-toggle');
-    const musicIcon = dom.musicIcon || document.getElementById('music-icon');
-    const musicWrapper = dom.musicWrapper || document.querySelector('.music-wrapper');
+    const music = dom.bgMusic;
+    const musicBtn = dom.musicBtn;
     if (!music || !musicBtn) return;
 
     if (isMusicPlaying && !forcePlay) {
       music.pause();
-      if (musicIcon) musicIcon.textContent = '🔇';
+      if (dom.musicIcon) dom.musicIcon.textContent = '🔇';
       musicBtn.classList.remove('playing');
-      if (musicWrapper) musicWrapper.classList.remove('is-active');
+      if (dom.musicWrapper) dom.musicWrapper.classList.remove('is-active');
       isMusicPlaying = false;
       isManuallyMuted = true;
     } else {
       music.volume = 0.2;
       music.play().then(() => {
-        if (musicIcon) musicIcon.textContent = '🔊';
+        if (dom.musicIcon) dom.musicIcon.textContent = '🔊';
         musicBtn.classList.add('playing');
-        if (musicWrapper) musicWrapper.classList.add('is-active');
+        if (dom.musicWrapper) dom.musicWrapper.classList.add('is-active');
         isMusicPlaying = true;
         isManuallyMuted = false;
       }).catch(() => {});
@@ -290,8 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function initMusic() {
-    const music = dom.bgMusic || document.getElementById('bg-music');
-    const musicBtn = dom.musicBtn || document.getElementById('music-toggle');
+    const music = dom.bgMusic;
+    const musicBtn = dom.musicBtn;
     if (!music || !musicBtn) return;
 
     music.volume = 0.2;
@@ -310,10 +193,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { once: true });
   }
 
-  // ── BLOQUE MUSICAL INTERACTIVO (PITCH SHIFT & 50 CLICS) ──
+  // ── Bloque musical (tono sube con cada clic; easter egg a los 50) ──
   function initNoteBlock() {
-    const block = dom.noteBlock || document.getElementById('note-block');
-    const noteSound = dom.noteSound || document.getElementById('note-sound');
+    const block = dom.noteBlock;
+    const noteSound = dom.noteSound;
     if (!block || !noteSound) return;
 
     noteSound.volume = 0.5;
@@ -327,26 +210,20 @@ document.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       blockClicks++;
 
-      // Animación de salto
       block.classList.remove('hit');
       void block.offsetWidth;
       block.classList.add('hit');
 
-      // Modificamos velocidad / tono por cada clic (hasta 3.0x)
-      let newSpeed = 1.0 + (blockClicks * 0.05);
-      if (newSpeed > 3.0) newSpeed = 3.0;
-      noteSound.playbackRate = newSpeed;
+      noteSound.playbackRate = Math.min(1.0 + blockClicks * 0.05, 3.0);
       noteSound.currentTime = 0;
       noteSound.play().catch(() => {});
 
-      // Easter egg a los 50 clics
       if (blockClicks === 50) {
         if (dom.couponModal) dom.couponModal.classList.add('active');
         blockClicks = 0;
         noteSound.playbackRate = 1.0;
       }
 
-      // Iniciar música si no estaba sonando y no fue silenciada
       if (!isMusicPlaying && !isManuallyMuted) {
         userInteractedWithMusic = true;
         toggleMusic(true);
@@ -354,22 +231,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (dom.btnCloseCoupon && dom.couponModal) {
-      dom.btnCloseCoupon.addEventListener('click', () => {
-        dom.couponModal.classList.remove('active');
-      });
+      dom.btnCloseCoupon.addEventListener('click', () => dom.couponModal.classList.remove('active'));
       dom.couponModal.addEventListener('click', (e) => {
-        if (e.target === dom.couponModal) {
-          dom.couponModal.classList.remove('active');
-        }
+        if (e.target === dom.couponModal) dom.couponModal.classList.remove('active');
       });
     }
   }
 
-
-
-  // ────────────────────────────────────────────────────────────────
-  // 3. CAPACIDADES (01, 02, 03, 04)
-  // ────────────────────────────────────────────────────────────────
+  // ── Capacidades ──
   function renderCapabilities() {
     if (!dom.capabilitiesGrid) return;
     dom.capabilitiesGrid.textContent = '';
@@ -390,66 +259,62 @@ document.addEventListener('DOMContentLoaded', () => {
       desc.className = 'capability-desc';
       desc.textContent = cap.description;
 
-      card.appendChild(num);
-      card.appendChild(title);
-      card.appendChild(desc);
+      card.append(num, title, desc);
       dom.capabilitiesGrid.appendChild(card);
     });
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // 4. PLANES Y TARIFAS (BASIC, PREMIUM, VIP) CON BLOQUES MINECRAFT
-  // ────────────────────────────────────────────────────────────────
+  // ── Planes: el botón lleva a la página de compra con ?plan=<id> ──
+  function buildPurchaseUrl(planId) {
+    const u = new URL(CONFIG.purchase.url);
+    u.searchParams.set('plan', planId);
+    return u.toString();
+  }
+
   function renderPlans() {
     if (!dom.plansGrid) return;
     dom.plansGrid.textContent = '';
 
-    const currSymbol = (CONFIG.currency && CONFIG.currency.symbol) ? CONFIG.currency.symbol : 'S/.';
-    const isCycle = state.billingMode === 'cycle';
+    const currSymbol = CONFIG.currency.symbol;
 
     CONFIG.plans.forEach(plan => {
       const card = document.createElement('div');
-      card.className = `minimal-plan-card ${plan.isPopular ? 'is-popular' : ''}`;
+      card.className = `minimal-plan-card${plan.isRecommended ? ' is-popular' : ''}`;
 
       const top = document.createElement('div');
       top.className = 'plan-top';
 
-      // Cabecera con bloque pixelado de Minecraft y badge
-      const blockWrapper = document.createElement('div');
-      blockWrapper.className = 'plan-block-icon-wrapper';
+      const head = document.createElement('div');
+      head.className = 'plan-block-icon-wrapper';
 
       if (plan.blockAsset) {
         const blockImg = document.createElement('img');
         blockImg.className = 'plan-block-img';
         blockImg.src = plan.blockAsset;
-        blockImg.alt = plan.name;
-        blockWrapper.appendChild(blockImg);
+        blockImg.alt = '';
+        head.appendChild(blockImg);
       }
 
-      const badge = document.createElement('span');
-      badge.className = 'plan-badge-tag';
-      badge.textContent = plan.badge;
-      blockWrapper.appendChild(badge);
+      const tier = document.createElement('span');
+      tier.className = 'plan-badge-tag';
+      tier.textContent = plan.tier;
+      head.appendChild(tier);
 
-      if (plan.limitDaily) {
-        const quotaTag = document.createElement('span');
-        quotaTag.className = 'plan-badge-tag';
-        quotaTag.style.borderColor = 'rgba(85, 255, 85, 0.35)';
-        quotaTag.style.color = '#55ff55';
-        quotaTag.style.background = 'rgba(85, 255, 85, 0.08)';
-        quotaTag.textContent = plan.limitDaily;
-        blockWrapper.appendChild(quotaTag);
+      if (plan.isRecommended) {
+        const rec = document.createElement('span');
+        rec.className = 'plan-badge-tag plan-badge-rec';
+        rec.textContent = 'Recomendado';
+        head.appendChild(rec);
       }
 
       const title = document.createElement('h3');
       title.className = 'plan-title';
-      title.textContent = `Plan ${plan.name}`;
+      title.textContent = plan.name;
 
       const summary = document.createElement('p');
       summary.className = 'plan-summary-text';
       summary.textContent = plan.summary;
 
-      // Fila de precio dinámico según el modo de facturación (Ciclo vs Mes)
       const priceRow = document.createElement('div');
       priceRow.className = 'plan-price-row';
 
@@ -457,29 +322,21 @@ document.addEventListener('DOMContentLoaded', () => {
       currencySpan.className = 'plan-currency';
       currencySpan.textContent = currSymbol;
 
-      const activePrice = isCycle ? plan.priceCycle : plan.priceMonth;
-      const periodLabel = isCycle ? ' / ciclo (4 meses)' : ' / mes';
-
       const amountSpan = document.createElement('span');
       amountSpan.className = 'plan-amount';
-      amountSpan.textContent = activePrice;
+      amountSpan.textContent = plan.price;
 
       const periodSpan = document.createElement('span');
       periodSpan.className = 'plan-period-label';
-      periodSpan.style.fontFamily = 'var(--font-mono)';
-      periodSpan.style.fontSize = '0.7rem';
-      periodSpan.style.color = 'var(--text-dim)';
-      periodSpan.style.marginLeft = '5px';
-      periodSpan.textContent = periodLabel;
+      periodSpan.textContent = '/ 30 días';
 
-      priceRow.appendChild(currencySpan);
-      priceRow.appendChild(amountSpan);
-      priceRow.appendChild(periodSpan);
+      priceRow.append(currencySpan, amountSpan, periodSpan);
 
-      top.appendChild(blockWrapper);
-      top.appendChild(title);
-      top.appendChild(summary);
-      top.appendChild(priceRow);
+      const quota = document.createElement('div');
+      quota.className = 'plan-quota';
+      quota.textContent = `${plan.dailyUses} usos al día`;
+
+      top.append(head, title, summary, priceRow, quota);
       card.appendChild(top);
 
       const featList = document.createElement('ul');
@@ -487,33 +344,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
       plan.features.forEach(feat => {
         const row = document.createElement('li');
-        row.className = `plan-feature-row ${feat.included ? '' : 'excluded'}`;
+        row.className = `plan-feature-row${feat.included ? '' : ' excluded'}`;
 
         const icon = document.createElement('i');
-        icon.className = `fa-solid ${feat.included ? 'fa-check feat-bullet' : 'fa-xmark feat-bullet excluded'}`;
+        icon.className = `fa-solid ${feat.included ? 'fa-check' : 'fa-xmark'} feat-bullet`;
+        icon.setAttribute('aria-hidden', 'true');
 
         const span = document.createElement('span');
         span.textContent = feat.text;
 
-        row.appendChild(icon);
-        row.appendChild(span);
+        row.append(icon, span);
         featList.appendChild(row);
       });
 
       card.appendChild(featList);
 
-      const btn = document.createElement('button');
+      const btn = document.createElement('a');
       btn.className = 'btn-card-action';
-      btn.setAttribute('type', 'button');
+      btn.href = buildPurchaseUrl(plan.id);
       btn.textContent = plan.ctaText;
-
-      btn.addEventListener('click', () => {
-        openModalForPlan(plan, `${currSymbol} ${activePrice}${periodLabel}`);
-      });
-
       card.appendChild(btn);
+
       dom.plansGrid.appendChild(card);
     });
+
+    if (dom.planCommon) dom.planCommon.textContent = CONFIG.planCommon;
   }
 
   function renderPaymentMethods() {
@@ -522,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const label = document.createElement('span');
     label.className = 'payment-footer-title';
-    label.textContent = 'Medios de Abono Directo:';
+    label.textContent = 'Medios de pago';
     dom.paymentMethodsStrip.appendChild(label);
 
     CONFIG.paymentMethods.forEach(method => {
@@ -532,42 +387,45 @@ document.addEventListener('DOMContentLoaded', () => {
       if (method.asset) {
         const logoImg = document.createElement('img');
         logoImg.src = method.asset;
-        logoImg.alt = method.name;
+        logoImg.alt = '';
         logoImg.className = 'payment-chip-logo';
         chip.appendChild(logoImg);
-      } else {
+      } else if (method.icon) {
         const icon = document.createElement('i');
-        icon.className = method.icon;
-        icon.style.fontSize = '0.78rem';
-        icon.style.color = method.color || 'var(--cyan)';
+        icon.className = `${method.icon} payment-chip-icon`;
+        icon.setAttribute('aria-hidden', 'true');
         chip.appendChild(icon);
       }
 
       const text = document.createElement('span');
-      text.style.fontWeight = '600';
+      text.className = 'payment-chip-name';
       text.textContent = method.name;
 
       const note = document.createElement('span');
       note.className = 'payment-chip-note';
       note.textContent = `(${method.note})`;
 
-      chip.appendChild(text);
-      chip.appendChild(note);
+      chip.append(text, note);
       dom.paymentMethodsStrip.appendChild(chip);
     });
+
+    if (CONFIG.paymentFootnote) {
+      const foot = document.createElement('span');
+      foot.className = 'payment-footnote';
+      foot.textContent = CONFIG.paymentFootnote;
+      dom.paymentMethodsStrip.appendChild(foot);
+    }
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // 5. TÉRMINOS Y POLÍTICAS (PESTAÑAS ESTILO CLAUDE)
-  // ────────────────────────────────────────────────────────────────
+  // ── Términos, privacidad y ética (pestañas) ──
   function renderPoliciesTabs() {
     if (!dom.policiesNav) return;
     dom.policiesNav.textContent = '';
 
     CONFIG.policies.forEach((policy, idx) => {
       const tab = document.createElement('button');
-      tab.className = `policy-tab-btn ${idx === state.activePolicyIndex ? 'active' : ''}`;
-      tab.setAttribute('type', 'button');
+      tab.className = `policy-tab-btn${idx === state.activePolicyIndex ? ' active' : ''}`;
+      tab.type = 'button';
       tab.textContent = policy.title;
 
       tab.addEventListener('click', () => {
@@ -598,8 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
     summary.className = 'policy-card-summary';
     summary.textContent = policy.summary;
 
-    header.appendChild(title);
-    header.appendChild(summary);
+    header.append(title, summary);
     dom.policyCardContainer.appendChild(header);
 
     const clausesList = document.createElement('div');
@@ -615,178 +472,48 @@ document.addEventListener('DOMContentLoaded', () => {
       const p = document.createElement('p');
       p.textContent = sec.body;
 
-      clause.appendChild(h4);
-      clause.appendChild(p);
+      clause.append(h4, p);
       clausesList.appendChild(clause);
     });
 
     dom.policyCardContainer.appendChild(clausesList);
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // 6. PREGUNTAS FRECUENTES (FAQ ACORDEÓN)
-  // ────────────────────────────────────────────────────────────────
+  // ── FAQ (acordeón) ──
   function renderFAQs() {
     if (!dom.faqList) return;
     dom.faqList.textContent = '';
 
     CONFIG.faqs.forEach((faq, index) => {
       const entry = document.createElement('div');
-      entry.className = `faq-entry ${index === 0 ? 'is-open' : ''}`;
+      entry.className = `faq-entry${index === 0 ? ' is-open' : ''}`;
 
-      const trigger = document.createElement('div');
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
       trigger.className = 'faq-trigger';
+      trigger.setAttribute('aria-expanded', index === 0 ? 'true' : 'false');
 
       const qText = document.createElement('span');
       qText.textContent = faq.q;
 
       const icon = document.createElement('i');
       icon.className = 'fa-solid fa-chevron-down faq-icon-arrow';
+      icon.setAttribute('aria-hidden', 'true');
 
-      trigger.appendChild(qText);
-      trigger.appendChild(icon);
+      trigger.append(qText, icon);
 
       const body = document.createElement('div');
       body.className = 'faq-body';
       body.textContent = faq.a;
 
       trigger.addEventListener('click', () => {
-        entry.classList.toggle('is-open');
+        const open = entry.classList.toggle('is-open');
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
 
-      entry.appendChild(trigger);
-      entry.appendChild(body);
+      entry.append(trigger, body);
       dom.faqList.appendChild(entry);
     });
-  }
-
-  // ────────────────────────────────────────────────────────────────
-  // 7. MODAL DE ADQUISICIÓN / CONTACTO
-  // ────────────────────────────────────────────────────────────────
-  function openModalForPlan(plan, formattedPrice) {
-    state.selectedPlan = plan;
-
-    if (CONFIG.backend && CONFIG.backend.enabled) {
-      CONFIG.backend.onPlanSelected(plan, state.currentCurrency);
-      return;
-    }
-
-    dom.modalPlanName.textContent = `Plan ${plan.name}`;
-    dom.modalPlanPrice.textContent = formattedPrice;
-
-    if (dom.modalLinkWhatsApp) {
-      if (CONFIG.contacts.whatsapp && CONFIG.contacts.whatsapp.enabled) {
-        const waMsg = CONFIG.contacts.whatsapp.generateMessage ? CONFIG.contacts.whatsapp.generateMessage(plan.name, formattedPrice) : '';
-        state.copiedText = waMsg;
-        if (CONFIG.contacts.whatsapp.urlBase.includes('chat.whatsapp.com')) {
-          dom.modalLinkWhatsApp.href = CONFIG.contacts.whatsapp.urlBase;
-        } else {
-          dom.modalLinkWhatsApp.href = `${CONFIG.contacts.whatsapp.urlBase}?text=${encodeURIComponent(waMsg)}`;
-        }
-        dom.modalLinkWhatsApp.setAttribute('target', '_blank');
-        dom.modalLinkWhatsApp.setAttribute('rel', 'noopener noreferrer');
-        dom.modalLinkWhatsApp.style.display = 'flex';
-      } else {
-        dom.modalLinkWhatsApp.style.display = 'none';
-      }
-    }
-
-    if (dom.modalLinkTelegram && CONFIG.contacts.telegram.enabled) {
-      if (CONFIG.contacts.telegram.url.includes('+') || !CONFIG.contacts.telegram.generateMessage) {
-        dom.modalLinkTelegram.href = CONFIG.contacts.telegram.url;
-      } else {
-        const tgMsg = CONFIG.contacts.telegram.generateMessage(plan.name, formattedPrice);
-        dom.modalLinkTelegram.href = `${CONFIG.contacts.telegram.url}?text=${encodeURIComponent(tgMsg)}`;
-      }
-      dom.modalLinkTelegram.setAttribute('target', '_blank');
-      dom.modalLinkTelegram.setAttribute('rel', 'noopener noreferrer');
-    }
-
-    if (dom.modalLinkDiscord && CONFIG.contacts.discord.enabled) {
-      dom.modalLinkDiscord.href = CONFIG.contacts.discord.serverInvite;
-      dom.modalLinkDiscord.setAttribute('target', '_blank');
-      dom.modalLinkDiscord.setAttribute('rel', 'noopener noreferrer');
-    }
-
-    if (dom.modalLinkInstagram && CONFIG.contacts.instagram.enabled) {
-      dom.modalLinkInstagram.href = CONFIG.contacts.instagram.profileUrl;
-      dom.modalLinkInstagram.setAttribute('target', '_blank');
-      dom.modalLinkInstagram.setAttribute('rel', 'noopener noreferrer');
-    }
-
-    dom.modalOverlay.classList.add('is-active');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeModal() {
-    if (!dom.modalOverlay) return;
-    dom.modalOverlay.classList.remove('is-active');
-    document.body.style.overflow = '';
-  }
-
-  async function copyOrderMessage() {
-    const textToCopy = state.copiedText || `Deseo adquirir la licencia de PexRead.`;
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      showToast('Mensaje de pedido copiado al portapapeles.');
-    } catch (e) {
-      showToast('Mensaje preparado para el chat.');
-    }
-  }
-
-  function showToast(msg) {
-    if (!dom.toastBar || !dom.toastText) return;
-    dom.toastText.textContent = msg;
-    dom.toastBar.classList.add('visible');
-    setTimeout(() => {
-      dom.toastBar.classList.remove('visible');
-    }, 3200);
-  }
-
-  // ────────────────────────────────────────────────────────────────
-  // 8. EVENTOS GLOBALES
-  // ────────────────────────────────────────────────────────────────
-  function bindEvents() {
-    // Alternar modo de facturación: Ciclo vs Mes
-    if (dom.btnBillCycle) {
-      dom.btnBillCycle.addEventListener('click', () => {
-        if (state.billingMode === 'cycle') return;
-        state.billingMode = 'cycle';
-        dom.btnBillCycle.classList.add('active');
-        if (dom.btnBillMonth) dom.btnBillMonth.classList.remove('active');
-        renderPlans();
-        sfx.playPop();
-      });
-    }
-
-    if (dom.btnBillMonth) {
-      dom.btnBillMonth.addEventListener('click', () => {
-        if (state.billingMode === 'month') return;
-        state.billingMode = 'month';
-        dom.btnBillMonth.classList.add('active');
-        if (dom.btnBillCycle) dom.btnBillCycle.classList.remove('active');
-        renderPlans();
-        sfx.playPop();
-      });
-    }
-
-    if (dom.modalCloseBtn) {
-      dom.modalCloseBtn.addEventListener('click', closeModal);
-    }
-
-    if (dom.modalOverlay) {
-      dom.modalOverlay.addEventListener('click', (e) => {
-        if (e.target === dom.modalOverlay) closeModal();
-      });
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal();
-    });
-
-    if (dom.btnCopyOrder) {
-      dom.btnCopyOrder.addEventListener('click', copyOrderMessage);
-    }
   }
 
   init();
