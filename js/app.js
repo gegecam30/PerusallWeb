@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPoliciesTabs();
     renderPolicyCard(0);
     renderFAQs();
+    initSupportBubble();
   }
 
   function renderBrandLinks() {
@@ -191,6 +192,89 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleMusic(true);
       }
     }, { once: true });
+  }
+
+  // ── Burbuja de soporte (flotante, sobre el botón de música) ──
+  function initSupportBubble() {
+    const cfg = CONFIG.support || {};
+    const channels = [
+      { cls: 'whatsapp', icon: 'fa-brands fa-whatsapp', name: 'Grupo de WhatsApp', url: 'https://chat.whatsapp.com/L8FkTKsYhHQ2DMeQOAk0c5' },
+      { cls: 'telegram', icon: 'fa-brands fa-telegram', name: 'Telegram', url: 'https://t.me/+kGDzj1dmtOs1MTdh' },
+      { cls: 'discord', icon: 'fa-brands fa-discord', name: 'Discord', url: 'https://discord.gg/JPHfryuMeY' },
+      { cls: 'instagram', icon: 'fa-brands fa-instagram', name: 'Instagram', url: 'https://www.instagram.com/pebotlnx/' }
+    ];
+    const wa = String(cfg.whatsapp || '').replace(/\D+/g, '');
+    if (wa) channels.unshift({ cls: 'whatsapp', icon: 'fa-brands fa-whatsapp', name: 'WhatsApp directo', url: 'https://wa.me/' + wa });
+    const mail = String(cfg.email || '').trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      channels.push({ cls: 'mail', icon: 'fa-regular fa-envelope', name: 'Correo', url: 'mailto:' + mail, internal: true });
+    }
+
+    const root = document.createElement('div');
+    root.className = 'support-bubble';
+
+    const panel = document.createElement('div');
+    panel.className = 'support-panel';
+    panel.id = 'support-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Contacto y soporte');
+    panel.hidden = true;
+
+    const title = document.createElement('div');
+    title.className = 'support-title';
+    title.textContent = '¿Necesitas ayuda?';
+    const sub = document.createElement('p');
+    sub.className = 'support-sub';
+    sub.textContent = 'Escríbenos por el canal que prefieras.';
+    panel.append(title, sub);
+
+    const list = document.createElement('ul');
+    list.className = 'support-list';
+    channels.forEach(ch => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'support-link support-' + ch.cls;
+      a.href = ch.url;
+      if (!ch.internal) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      const i = document.createElement('i');
+      i.className = ch.icon;
+      i.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('span');
+      t.textContent = ch.name;
+      a.append(i, t);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    panel.appendChild(list);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'support-btn';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'support-panel');
+    btn.setAttribute('aria-label', 'Soporte y contacto');
+    const btnIcon = document.createElement('i');
+    btnIcon.className = 'fa-solid fa-comment-dots';
+    btnIcon.setAttribute('aria-hidden', 'true');
+    btn.appendChild(btnIcon);
+
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btnIcon.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-comment-dots';
+    };
+    btn.addEventListener('click', () => setOpen(panel.hidden));
+    // Interactuar con la burbuja no debe disparar el arranque de la música (listener global de clic).
+    root.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!panel.hidden && !root.contains(e.target)) setOpen(false);
+    });
+
+    root.append(panel, btn);
+    document.body.appendChild(root);
   }
 
   // ── Bloque musical (tono sube con cada clic; easter egg a los 50) ──

@@ -9,9 +9,17 @@ const CONFIG = Object.freeze({
     chromeStoreUrl: "https://chromewebstore.google.com/detail/perusall-smart-co-pilot/mdjllgchpbdiempomlnhcjbllceeecbf"
   },
 
-  // Página de compra (Yape y Mercado Pago). Cada botón añade ?plan=<id>.
+  // Página de compra (tienda.gexel.top). Cada botón añade ?plan=<id>.
   purchase: {
     url: "https://tienda.gexel.top/"
+  },
+
+  // Burbuja de soporte. Los dueños solo rellenan estos dos valores (vacío = no se muestra el canal):
+  //   whatsapp: número internacional, solo dígitos y sin "+" (ej. "51999888777")
+  //   email:    correo de soporte (ej. "soporte@tudominio.com")
+  support: {
+    whatsapp: "",
+    email: ""
   },
 
   // Textos del efecto de encantamiento del hero (única fuente).
@@ -83,8 +91,7 @@ const CONFIG = Object.freeze({
 
   // Medios de pago disponibles en la página de compra.
   paymentMethods: [
-    { id: "yape", name: "Yape", note: "con QR", asset: "assets/yape.svg" },
-    { id: "mercadopago", name: "Mercado Pago", note: "tarjetas", icon: "fa-regular fa-credit-card" }
+    { id: "mercadopago", name: "Mercado Pago", note: "tarjeta de débito o crédito", icon: "fa-regular fa-credit-card" }
   ],
   paymentFootnote: "¿Otro medio de pago? Se coordina por chat.",
 
@@ -122,7 +129,7 @@ const CONFIG = Object.freeze({
         },
         {
           heading: "3. Pago y entrega",
-          body: "Pagas en la página de compra con Yape o Mercado Pago. Con Mercado Pago tu key aparece automáticamente; con Yape, tras una verificación rápida. Si algo falla, escríbenos por cualquiera de los canales de contacto."
+          body: "Pagas en la página de compra con Mercado Pago y tu key aparece en pantalla en cuanto el pago se confirma. Si algo falla, escríbenos por cualquiera de los canales de contacto."
         }
       ]
     },
@@ -169,7 +176,7 @@ const CONFIG = Object.freeze({
   faqs: [
     {
       q: "¿Cómo compro y activo mi licencia?",
-      a: "Elige un plan y paga en la página de compra con Yape o Mercado Pago. Tu key aparece en pantalla: con Mercado Pago al momento, con Yape tras una verificación rápida. Pégala en el popup de la extensión y pulsa Activar."
+      a: "Elige un plan y paga en la página de compra con Mercado Pago. Tu key aparece en pantalla en cuanto el pago se confirma. Pégala en el popup de la extensión y pulsa Activar."
     },
     {
       q: "¿Cómo renuevo mi licencia?",
@@ -189,7 +196,7 @@ const CONFIG = Object.freeze({
     },
     {
       q: "¿Qué medios de pago hay?",
-      a: "Yape (con QR) y Mercado Pago (tarjetas). Si necesitas otro medio, escríbenos por chat y lo coordinamos."
+      a: "Tarjeta de débito o crédito, procesada por Mercado Pago. Si necesitas otro medio, escríbenos por chat y lo coordinamos."
     }
   ]
 });
