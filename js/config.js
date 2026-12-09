@@ -11,7 +11,7 @@ const CONFIG = Object.freeze({
 
   // Página de compra (Yape y Mercado Pago). Cada botón añade ?plan=<id>.
   purchase: {
-    url: "https://api.gexel.top/comprar/"
+    url: "https://tienda.gexel.top/"
   },
 
   // Textos del efecto de encantamiento del hero (única fuente).
