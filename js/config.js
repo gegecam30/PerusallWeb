@@ -19,7 +19,7 @@ const CONFIG = Object.freeze({
   //   email:    correo de soporte (ej. "soporte@tudominio.com")
   support: {
     whatsapp: "",
-    email: ""
+    email: "soporte@gexel.top"
   },
 
   // Textos del efecto de encantamiento del hero (única fuente).
